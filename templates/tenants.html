@@ -9,7 +9,7 @@
 <body class="admin">
 <header class="brandbar">
   <span class="brand-name">{{ brand }}</span>
-  <a class="btn btn-sm" style="background:transparent;color:#fff;border:1px solid #4a4340;padding:4px 10px;margin-inline-start:12px" href="{{ url_for('admin_home') }}">لوحتي</a>
+  <a class="btn btn-sm" style="background:transparent;color:inherit;border:1px solid rgba(0,0,0,.25);padding:4px 10px;margin-inline-start:12px" href="{{ url_for('admin_home') }}">لوحتي</a>
 </header>
 <div class="admin-wrap">
 
@@ -98,6 +98,11 @@
     {% endif %}
     {% else %}
     <div class="notice err">التسجيل مقفول: ما فيه رمز دعوة. ولّد رمزاً أو اكتب واحداً، وأرسله للمصورين اللي تبيع لهم. بلا رمز، صفحة التسجيل ما تقبل أحد.</div>
+    <form method="post" action="{{ url_for('admin_join_code') }}" style="margin-bottom:12px">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="generate">
+      <button class="btn btn-primary btn-sm" type="submit">ولّد رمز جديد</button>
+    </form>
     {% endif %}
     <form method="post" action="{{ url_for('admin_join_code') }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
