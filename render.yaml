@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: eventface
+    runtime: docker
+    plan: free
+    envVars:
+      # كلمة سر لوحة التحكم: Render يولّدها لك، وتقرأها من صفحة Environment
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      # مفتاح توقيع جلسات الضيوف
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATA_DIR
+        value: /data
+      # حساسية المطابقة: 0.28 = يطلع صور أكثر، 0.40 = أدق وأقل
+      - key: MATCH_THRESHOLD
+        value: "0.28"
+      # الاسم الذي يظهر للضيوف في أعلى الصفحة
+      - key: BRAND_NAME
+        sync: false
