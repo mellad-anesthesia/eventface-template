@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>رفع الصور — {{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="admin">
+<header class="brandbar">
+  <span class="brand-name">{{ brand }}</span>
+  <a class="ig-follow" href="{{ url_for('admin_home') }}" style="text-decoration:none">لوحة التحكم</a>
+</header>
+<div class="admin-wrap">
+
+  <div class="card">
+    <h2>١) تحقق بوجهك</h2>
+    <p class="small">صوّر وجهك بالكاميرا الأمامية. بعد التحقق يفتح الرفع لمدة ٤٥ دقيقة.</p>
+    <div id="gate-ok" class="notice ok hidden">تم التحقق من وجهك. الرفع مفتوح.</div>
+    <div id="gate-box">
+      <div class="actions" style="max-width:360px">
+        <button id="gate-btn" class="btn btn-primary" type="button">افتح الكاميرا وتحقق</button>
+        <button id="gate-reset" class="btn btn-ghost btn-sm" type="button">إعادة تسجيل وجهي</button>
+      </div>
+      <p class="hint" id="gate-msg"></p>
+    </div>
+    <input type="file" id="gate-file" accept="image/*" capture="user" hidden>
+  </div>
+
+  <div class="card" id="upload-card" {% if not gate_open %}style="opacity:.45;pointer-events:none"{% endif %}>
+    <h2>٢) ارفع صور المناسبة</h2>
+    <p class="small">اختر كل الصور مرة واحدة. كل صورة تروح لمجلد درايف وتنفهرس فوراً، وتصير موجودة للضيوف.</p>
+    <div class="actions" style="max-width:360px">
+      <button id="pick-btn" class="btn btn-primary" type="button">اختر الصور من الآيباد</button>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" multiple hidden>
+    <div class="bar" style="margin-top:14px"><i id="up-bar"></i></div>
+    <p class="small" id="up-status" style="margin-top:10px">—</p>
+    <div id="up-result" class="notice ok hidden"></div>
+    <div id="up-errors" class="notice err hidden"></div>
+  </div>
+
+  <div class="card">
+    <h2>Face ID للوحة التحكم</h2>
+    <p class="small" id="pk-status">{% if has_passkey %}مفتاح مسجّل على هذا الموقع.{% else %}ما فيه مفتاح مسجّل بعد.{% endif %}</p>
+    <div class="actions" style="max-width:360px">
+      <button id="pk-btn" class="btn btn-ghost" type="button">سجّل Face ID على هذا الجهاز</button>
+    </div>
+    <p class="hint" id="pk-msg"></p>
+  </div>
+
+  <p class="small">في الفهرس الآن: {{ photo_count }} صورة.</p>
+</div>
+<footer class="site-footer"><span>{{ brand }}</span></footer>
+<input type="hidden" id="csrf" value="{{ csrf_token() }}">
+<script src="{{ url_for('static', filename='upload.js') }}"></script>
+</body>
+</html>
