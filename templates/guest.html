@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf8f3">
+<title>{{ event.name }} — {{ brand }}</title>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="guest">
+
+<header class="topbar">
+  <span class="brand-name">{{ brand }}</span>
+</header>
+
+<main class="wrap">
+  <section id="start"{% if demo_photos %} class="hidden"{% endif %}>
+
+    <!-- شاشة الترحيب: تشرح الموقع كله بنظرة واحدة -->
+    <div class="hero">
+      <div class="hero-art" aria-hidden="true"></div>
+      <p class="hero-greet">أهلاً بيك، خلي نلقالك صورك</p>
+      {% if is_tenant %}<p class="hero-by">تصوير {{ event.name }}</p>{% endif %}
+      <h1 class="hero-title">لاقِ صورك بثواني</h1>
+      <p class="hero-line">هذا الموقع يخليك تلاقي كل صورة انت بيها، بلا ما تفتح ولا ألبوم.</p>
+    </div>
+
+    <div class="intro">
+      <ol class="steps">
+        <li><span class="step-n">١</span><span>ارفع سيلفي واضح</span></li>
+        <li><span class="step-n">٢</span><span>نطابق وجهك ويه صور المكان</span></li>
+        <li><span class="step-n">٣</span><span>تظهرلك صورك انت بس</span></li>
+      </ol>
+
+      <div class="actions">
+        <button id="btn-camera" class="btn btn-primary" type="button">
+          <svg class="ico" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none"
+               stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.6" y="6.6" width="18.8" height="13.2" rx="3.2"/>
+            <path d="M8.6 6.6 9.9 4.3h4.2l1.3 2.3"/>
+            <circle cx="12" cy="13.1" r="3.5"/>
+            <circle cx="17.6" cy="9.7" r="0.9" fill="currentColor" stroke="none"/>
+          </svg>
+          ابدأ
+        </button>
+        <button id="btn-gallery" class="link-quiet" type="button">اختر من المعرض</button>
+        <p class="takes">ياخذ ١٠ ثواني</p>
+      </div>
+
+    </div>
+
+    <!-- معرض المكان: يُظهر أن الصور موجودة قبل أي رفع -->
+    {% if photo_count and preview %}
+    <section class="gallery">
+      <div class="gallery-head">
+        <h2 class="gallery-name">{{ event.name }}</h2>
+        <p class="gallery-count">{{ photo_count_ar }} صورة</p>
+      </div>
+      <div class="teasers" aria-hidden="true">
+        {% for pid in preview %}
+        <span class="teaser"><img src="/g/{{ pid }}" alt="" loading="lazy" width="260" height="260"></span>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </section>
+
+  <section id="loading" class="hidden center">
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="lead">جاري البحث عن صورك…</p>
+    <p class="hint">قد يستغرق بضع ثوانٍ.</p>
+  </section>
+
+  <section id="results"{% if not demo_photos %} class="hidden"{% endif %}>
+    <div class="result-head">
+      <h2 id="result-title">{% if demo_photos %}وجدنا لك {{ demo_photos|length }} صور{% endif %}</h2>
+      <div class="head-actions">
+        <button id="btn-story" class="btn btn-ghost btn-sm" type="button">شارك</button>
+        <a id="btn-all" class="btn btn-primary btn-sm" href="#">تحميل الكل</a>
+      </div>
+    </div>
+    <p id="index-line" class="hint hidden"></p>
+    <p id="result-note" class="hint hidden"></p>
+    <div id="grid" class="grid">
+      {% for p in demo_photos %}
+      <div class="tile-wrap">
+        <a class="tile" href="{{ p.download }}" download rel="noopener">
+          <img src="{{ p.thumb }}" alt="" loading="lazy">
+          <span class="dl">تحميل</span>
+        </a>
+        <button type="button" class="share-btn">شارك</button>
+      </div>
+      {% endfor %}
+    </div>
+    <div id="maybe-block" class="hidden">
+      <h3 class="maybe-title">يمكن تكون هذي بعد</h3>
+      <p class="hint">تشابه أقل من الباقي — شوفها بنفسك قبل ما تحمّلها.</p>
+      <div id="grid-maybe" class="grid"></div>
+    </div>
+    <button id="btn-again" class="btn btn-ghost wide" type="button">بحث بصورة أخرى</button>
+  </section>
+
+  <section id="empty" class="hidden center">
+    <svg class="state-icon" viewBox="0 0 24 24" width="52" height="52" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <circle cx="9" cy="10" r="1.1" fill="currentColor"/><circle cx="15" cy="10" r="1.1" fill="currentColor"/>
+      <path d="M8.6 15.2c1.9 1.2 4.9 1.2 6.8 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+    <h2>لم نجد صوراً لك</h2>
+    <p class="hint" id="empty-msg">جرّب صورة أوضح: الوجه كامل، إضاءة جيدة، وبدون أشخاص آخرين في الصورة.</p>
+    <button id="btn-retry" class="btn btn-primary" type="button">حاول مرة أخرى</button>
+  </section>
+
+  <section id="error" class="hidden center">
+    <svg class="state-icon" viewBox="0 0 24 24" width="52" height="52" aria-hidden="true">
+      <path d="M12 3.6 21 19.4H3L12 3.6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M12 9.4v4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="12" cy="16.6" r="1" fill="currentColor"/>
+    </svg>
+    <h2>حدث خطأ</h2>
+    <p class="hint" id="error-msg"></p>
+    <button id="btn-error-retry" class="btn btn-ghost" type="button">إعادة المحاولة</button>
+  </section>
+</main>
+
+<div id="story-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="story-title">
+  <div class="modal-card">
+    <h2 id="story-title">معاينة المشاركة</h2>
+    <p class="hint">هذه الصورة تُصنع على جوالك. الموقع ما ينشر شي من عنده — أنت تختار وين تنشرها.</p>
+    <div class="story-box"><img id="story-preview" alt="معاينة صورة المشاركة"></div>
+    <div class="modal-actions">
+      <button id="story-share" class="btn btn-primary" type="button">شارك</button>
+      <button id="story-save" class="btn btn-ghost" type="button">تنزيل الصورة</button>
+      <button id="story-close" class="btn btn-ghost" type="button">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="foot-notes">
+    <p class="foot-note">سيلفيك ينحذف بعد البحث، وصورك ما تنعرض لغيرك.</p>
+    <p class="foot-note">صورك تظهر لك فقط، ولا نحتفظ بالسيلفي.</p>
+  </div>
+</footer>
+
+<input type="file" id="file-camera" accept="image/*" capture="user" hidden>
+<input type="file" id="file-gallery" accept="image/*" hidden>
+
+<script type="application/json" id="page-config">{
+  "event_id": {{ event.id | tojson }},
+  "api": {{ api_url | tojson }},
+  "site_url": {{ site_url | tojson }},
+  "event_name": {{ event.name | tojson }},
+  "brand": {{ brand | tojson }},
+  "demo_modal": {% if request.args.get('modal') %}true{% else %}false{% endif %},
+  "demo_match": {% if demo_photos %}{"count": {{ demo_photos|length }}, "photos": {{ demo_photos|tojson }}}{% else %}null{% endif %}
+}</script>
+<script src="{{ url_for('static', filename='guest.js') }}"></script>
+</body>
+</html>
