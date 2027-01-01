@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة {{ event.name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="admin">
+<header class="brandbar">
+  <span class="brand-name">{{ event.name }}</span>
+  <form method="post" action="{{ url_for('tenant_panel_logout', slug=event.id) }}" style="display:inline; margin-inline-start:12px">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-sm" style="background:transparent;color:#fff;border:1px solid #4a4340;padding:4px 10px" type="submit">خروج</button>
+  </form>
+</header>
+<div class="admin-wrap">
+
+  {% if error %}<div class="notice err">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}
+  {% if not event.active %}
+  <div class="notice err">رابطك موقوف حالياً، والزباين ما يقدرون يدخلون. تواصل مع إدارة الموقع.</div>
+  {% endif %}
+
+  <div class="card">
+    <h2>رابطك وباركودك</h2>
+    <p class="small">هذا رابطك إنت. زباينك يفتحونه أو يمسحون الباركود، ويشوفون صورهم هم بس. الرابط ما يتغيّر مهما بدّلت المجلد.</p>
+    <p class="mono" style="font-size:14px;margin:8px 0"><a href="{{ url }}" target="_blank">{{ url }}</a></p>
+    <div class="row">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('tenant_qr_page', slug=event.id) }}" target="_blank">رمز QR للطباعة</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url }}" target="_blank">فتح صفحة الزباين</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>أرقامك</h2>
+    <table class="mini">
+      <tbody>
+        <tr><th>صور في الفهرس</th><td>{{ photo_count }}</td></tr>
+        <tr><th>وجوه مفهرسة</th><td>{{ face_count }}</td></tr>
+        <tr><th>زوار (٧ أيام)</th><td>{{ stats.visits }}</td></tr>
+        <tr><th>بحثات (٧ أيام)</th><td>{{ stats.searches }}</td></tr>
+        <tr><th>زباين لقوا صورهم (٧ أيام)</th><td>{{ stats.matches }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>مجلد الصور</h2>
+    <form method="post" action="{{ url_for('tenant_panel_folder', slug=event.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="ref">رابط مجلد Google Drive</label>
+        <input id="ref" type="text" name="ref" value="{{ event.source_ref or '' }}" placeholder="https://drive.google.com/drive/folders/..." required>
+        <span class="small">افتح مشاركة المجلد: «أي شخص لديه الرابط» بصلاحية مشاهد — أو شارك المجلد مع حساب الموقع بصلاحية مشاهد. الموقع يقرأ الصور بس، ما يعدّل ولا يحذف.</span>
+      </div>
+      <div class="field">
+        <label for="name">اسمك كما يظهر للزباين</label>
+        <input id="name" type="text" name="name" value="{{ event.name }}">
+      </div>
+      <div class="field">
+        <label for="threshold">حساسية المطابقة (0.35 أوسع، 0.50 أدق)</label>
+        <input id="threshold" type="number" step="0.01" min="0.2" max="0.8" name="threshold" value="{{ '%.2f' % event.threshold }}">
+      </div>
+      <button class="btn btn-primary" type="submit">حفظ المجلد</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>الفهرسة</h2>
+    <p class="small">{{ photo_count }} صورة · {{ face_count }} وجه في الفهرس</p>
+    <div class="row" style="margin-top:10px">
+      <form method="post" action="{{ url_for('tenant_panel_index', slug=event.id) }}" id="index-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="force" value="0">
+        <button class="btn btn-primary btn-sm" type="submit">فهرسة الجديد</button>
+      </form>
+      <form method="post" action="{{ url_for('tenant_panel_index', slug=event.id) }}" id="reindex-form">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="force" value="1">
+        <button class="btn btn-ghost btn-sm" type="submit">إعادة فهرسة الكل</button>
+      </form>
+    </div>
+    <div id="job" style="margin-top:16px" data-status="{{ url_for('tenant_panel_status', slug=event.id) }}">
+      <p class="small" id="job-text">—</p>
+      <div class="bar"><i id="job-bar"></i></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>طريقة العمل</h2>
+    <ol class="small" style="line-height:2;padding-inline-start:18px;margin:0">
+      <li>ارفع صور المناسبة على مجلد درايف مالك.</li>
+      <li>افتح اللوحة واضغط «فهرسة الجديد».</li>
+      <li>اطبع الباركود وحطه على طاولة المناسبة.</li>
+      <li>الزباين يمسحون، ياخذون سيلفي، ويطلعون صورهم هم بس.</li>
+    </ol>
+  </div>
+
+</div>
+<footer class="site-footer"><span>{{ event.name }}</span></footer>
+<script src="{{ url_for('static', filename='panel.js') }}"></script>
+</body>
+</html>
