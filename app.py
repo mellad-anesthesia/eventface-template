@@ -93,7 +93,7 @@ THUMB_MAX_SIDE = 720
 TEASER_MAX_SIDE = 260          # معاينة المعرض: صغيرة ومموّهة، فلا تُعرَّف الوجوه
 GALLERY_PREVIEW = 9            # ٣×٣: صفوف كاملة بلا صورة معلّقة
 CREDIT_NAME = os.environ.get("CREDIT_NAME", "الاسم هنا")
-BRAND = "Milad M.Hussein"
+BRAND = os.environ.get("BRAND_NAME", "EventFace")
 ROOT_SITE = "site"        # موقع المالك: الصفحة الرئيسية
 # كل مصوّر مستأجر له معرّف خاص، وهو نفسه اسم رابطه: /ali يعني المعرّف "ali".
 SITE_NAME = os.environ.get("SITE_NAME", "صور المناسبة")
@@ -843,7 +843,7 @@ def privacy_page():
     """صفحة خصوصية بسيطة: مطلوبة لتفعيل تطبيق OAuth، ومفيدة للضيوف أيضاً."""
     html = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>الخصوصية — Milad M.Hussein</title>
+<title>الخصوصية — {{ brand }}</title>
 <style>body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#1b1024;color:#f3ecf7;
 max-width:760px;margin:0 auto;padding:28px 20px;line-height:1.9}h1{color:#e6c86e;font-size:24px}
 h2{color:#e6c86e;font-size:18px;margin-top:26px}a{color:#e6c86e}</style></head><body>
@@ -862,7 +862,7 @@ h2{color:#e6c86e;font-size:18px;margin-top:26px}a{color:#e6c86e}</style></head><
 برابط موقّع ينتهي بعد مدة، ويُفحص في كل طلب.</p>
 <h2>الحذف</h2>
 <p>لطلب حذف صورة أو بصمة وجه، تواصل مع المصوّر عبر زر إنستغرام في صفحة الموقع.</p>
-<p style="opacity:.7;margin-top:30px">آخر تحديث: 11 ديسمبر 2026 — Milad M.Hussein</p>
+<p style="opacity:.7;margin-top:30px">آخر تحديث: {{ updated }}</p>
 </body></html>"""
     return make_response(html, 200, {"Content-Type": "text/html; charset=utf-8"})
 
