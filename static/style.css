@@ -59,7 +59,7 @@ html[lang="en"] .ig-ar{display:none}
 /* الصورة: عنصر واحد قوي في أعلى الصفحة */
 .hero-art{
   height:196px; margin:6px 0 18px; border-radius:20px;
-  background:linear-gradient(160deg,#f7efe6 0%,#efe2d8 45%,#e6d6cc 100%);
+  background:url("hero-sharp.jpg") center 40% / cover no-repeat;
   background-color:var(--sand);
 }
 
@@ -245,3 +245,6 @@ table.mini th{font-weight:600;opacity:.7}
 table.mini th{white-space:nowrap}
 .notice{background:#f7ece4;border:1px solid #e6dfd3;color:#4a3a24;border-radius:12px;padding:10px 14px;margin:0 0 16px;font-size:14px}
 .notice.err{background:#fdecea;border-color:#f3c9c3;color:#8d2b20}
+
+/* حقل الملف الأصلي مخفي دائماً: الرفع من الزر المنسّق فقط */
+[hidden]{display:none !important}
