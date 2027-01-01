@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجّل موقعك — {{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="admin">
+<header class="brandbar">
+  <span class="brand-name">{{ brand }}</span>
+  <a class="btn btn-sm" style="background:transparent;color:#fff;border:1px solid #4a4340;padding:4px 10px;margin-inline-start:12px" href="/">الموقع</a>
+</header>
+<div class="admin-wrap">
+
+  {% if error %}<div class="notice err">{{ error }}</div>{% endif %}
+
+  <div class="card">
+    <h2>سجّل موقعك بدقيقتين</h2>
+    <p class="small">تصير عندك صفحة خاصة باسمك ورابط ثابت وباركود للطباعة. زباينك يفتحون رابطك، ياخذون سيلفي، ويطلعون صورهم هم بس — ما يشوفون صور غيرهم.</p>
+    <ol class="small" style="line-height:2;padding-inline-start:18px;margin:12px 0 0">
+      <li>صورك تبقى في مجلد Google Drive مالك، إنت اللي ترفعها وتشيلها.</li>
+      <li>تفتح مشاركة المجلد لـ«أي شخص لديه الرابط» بصلاحية <strong>مشاهد</strong>، أو تشارك المجلد مع حساب الموقع بصلاحية <strong>مشاهد</strong>.</li>
+      <li>تلصق رابط المجلد هنا، تختار اسم رابطك، وتستلم باركودك.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>بياناتك</h2>
+    <form method="post" action="{{ url_for('join_post') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+      <div class="field">
+        <label for="name">اسمك كما يظهر للزباين</label>
+        <input id="name" type="text" name="name" value="{{ form.name or '' }}" placeholder="مثلاً: علي للتصوير" required>
+      </div>
+
+      <div class="field">
+        <label for="email">بريدك الإلكتروني</label>
+        <input id="email" type="email" name="email" value="{{ form.email or '' }}" placeholder="you@example.com" required>
+        <span class="small">للتواصل معك بخصوص الاشتراك. ما يظهر للزباين.</span>
+      </div>
+
+      <div class="field">
+        <label for="ref">رابط مجلد Google Drive</label>
+        <input id="ref" type="text" name="ref" value="{{ form.ref or '' }}" placeholder="https://drive.google.com/drive/folders/..." required>
+        <span class="small">نفس المجلد اللي ترفع عليه صور المناسبة. الموقع يقرأه ولا يعدّل عليه.</span>
+      </div>
+
+      <div class="field">
+        <label for="slug">اسم رابطك</label>
+        <input id="slug" type="text" name="slug" value="{{ form.slug or '' }}" placeholder="ali" pattern="[a-z0-9][a-z0-9-]{1,28}[a-z0-9]">
+        <span class="small">حروف إنكليزية صغيرة وأرقام وشرطات. رابطك يصير: <span class="mono">{{ request.url_root }}اسمك</span></span>
+      </div>
+
+      <div class="field">
+        <label for="password">كلمة سر لوحتك</label>
+        <input id="password" type="password" name="password" minlength="8" required>
+        <span class="small">٨ حروف على الأقل. بها تدخل لوحتك وتشوف أرقامك.</span>
+      </div>
+
+      <button class="btn btn-primary" type="submit">سجّل وطلّع رابطي</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>الاشتراك</h2>
+    <p class="small">الموقع مجاني للتجربة الآن. للاشتراك الشهري أو حساب المناسبات، راسلنا على الواتساب:
+      <span class="mono" dir="ltr">{{ support_phone }}</span>
+    </p>
+  </div>
+
+</div>
+<footer class="site-footer"><span>{{ brand }}</span></footer>
+</body>
+</html>
