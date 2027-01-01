@@ -74,7 +74,7 @@
         <input id="name" type="text" name="name" value="{{ event.name if event else site_name }}">
       </div>
       <div class="field">
-        <label for="threshold">حساسية المطابقة (0.35 أوسع، 0.50 أدق)</label>
+        <label for="threshold">حساسية المطابقة — 0.28 أو أقل: نتائج أكثر وقد تظهر وجوه خطأ · 0.36 وأعلى: الثقات فقط</label>
         <input id="threshold" type="number" name="threshold" step="0.01" min="0.1" max="0.9"
                value="{{ '%.2f' % event.threshold if event else '%.2f' % default_threshold }}">
       </div>
