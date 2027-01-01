@@ -27,8 +27,17 @@
 
   <div class="card">
     <h2>بياناتك</h2>
+    {% if not signup_open %}
+    <div class="notice err">التسجيل مقفول حالياً. التسجيل للمصورين المدعوين بس — اطلب رمز الدعوة من صاحب الموقع على الواتساب <span class="mono" dir="ltr">{{ support_phone }}</span>.</div>
+    {% else %}
     <form method="post" action="{{ url_for('join_post') }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+      <div class="field">
+        <label for="code">رمز الدعوة</label>
+        <input id="code" type="text" name="code" placeholder="الرمز اللي وصلك من صاحب الموقع" autocomplete="off" required>
+        <span class="small">التسجيل للمصورين المدعوين بس. إذا ما عندك رمز، اطلبه من صاحب الموقع.</span>
+      </div>
 
       <div class="field">
         <label for="name">اسمك كما يظهر للزباين</label>
@@ -61,6 +70,7 @@
 
       <button class="btn btn-primary" type="submit">سجّل وطلّع رابطي</button>
     </form>
+    {% endif %}
   </div>
 
   <div class="card">

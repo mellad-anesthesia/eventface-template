@@ -76,6 +76,41 @@
   {% endfor %}
 
   <div class="card">
+    <h2>رمز دعوة المصورين</h2>
+    {% if join_code %}
+    <p class="small">التسجيل مفتوح بس للي عنده هذا الرمز. أرسله للمصور اللي تبيع له — بلا الرمز ما يقدر يسجّل.</p>
+    <p class="mono" id="invite-code" style="font-size:20px;letter-spacing:2px;margin:8px 0">{{ join_code }}</p>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn btn-ghost btn-sm" type="button" data-copy="{{ join_code }}">انسخ الرمز</button>
+      <form method="post" action="{{ url_for('admin_join_code') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="generate">
+        <button class="btn btn-ghost btn-sm" type="submit">ولّد رمز جديد</button>
+      </form>
+      <form method="post" action="{{ url_for('admin_join_code') }}" data-confirm="تقفل التسجيل؟ بعدها ما يقدر أحد يسجّل لين تولّد رمز جديد.">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="clear">
+        <button class="btn btn-ghost btn-sm" type="submit">اقفل التسجيل</button>
+      </form>
+    </div>
+    {% if join_code_source == 'env' %}
+    <p class="small">الرمز الحالي جاي من إعدادات السيرفر (JOIN_CODE). أي رمز تحفظه من هنا يصير هو المعتمد.</p>
+    {% endif %}
+    {% else %}
+    <div class="notice err">التسجيل مقفول: ما فيه رمز دعوة. ولّد رمزاً أو اكتب واحداً، وأرسله للمصورين اللي تبيع لهم. بلا رمز، صفحة التسجيل ما تقبل أحد.</div>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin_join_code') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="save">
+      <div class="field">
+        <label for="join-code-input">رمز الدعوة (٦ حروف أو أرقام على الأقل)</label>
+        <input id="join-code-input" type="text" name="code" value="{{ join_code }}" autocomplete="off" placeholder="مثلاً: STUDIO2027">
+      </div>
+      <button class="btn btn-primary" type="submit">احفظ الرمز</button>
+    </form>
+  </div>
+
+  <div class="card">
     <h2>أضف مصوّر بنفسك</h2>
     <p class="small">لما تتفق مع مصوّر، سجّله من هنا مباشرة. إذا تركت كلمة السر فاضية، رابطه يشتغل للزباين بس ما يقدر يدخل لوحته إلا إذا انعطته كلمة سر.</p>
     <form method="post" action="{{ url_for('admin_tenant_new') }}">
@@ -106,6 +141,7 @@
 
 </div>
 <footer class="site-footer"><span>{{ brand }}</span></footer>
+<script src="{{ url_for('static', filename='copy.js') }}"></script>
 <script src="{{ url_for('static', filename='tenants.js') }}"></script>
 </body>
 </html>

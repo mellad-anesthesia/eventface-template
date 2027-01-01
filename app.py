@@ -118,6 +118,9 @@ RESERVED_SLUGS = {"site", "admin", "join", "qr", "privacy", "healthz", "oauth", 
 SLUG_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{1,28})[a-z0-9]$")
 MAX_TENANTS = int(os.environ.get("MAX_TENANTS", "25"))
 SIGNUP_PER_IP = int(os.environ.get("SIGNUP_PER_IP", "6"))
+# رمز الدعوة: بدونه ما ينفتح التسجيل. من لوحة المالك، وإلا من متغيّر البيئة
+JOIN_CODE_ENV = (os.environ.get("JOIN_CODE") or "").strip()
+JOIN_CODE_TRIES = int(os.environ.get("JOIN_CODE_TRIES", "10"))
 
 
 def valid_slug(slug):
@@ -751,6 +754,9 @@ def tenant_qr_png(slug):
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     buf.seek(0)
+    if request.args.get("download"):
+        return send_file(buf, mimetype="image/png", max_age=0, as_attachment=True,
+                         download_name="eventface-%s.png" % ev["id"])
     return send_file(buf, mimetype="image/png", max_age=3600)
 
 
@@ -1588,10 +1594,42 @@ def tenant_panel_status(slug):
 # --------------------------------------------------------------------------- #
 # تسجيل مصوّر جديد: يلصق مجلده، يختار رابطه، ويستلم باركوده
 # --------------------------------------------------------------------------- #
+def join_code():
+    """رمز الدعوة المعتمد: ما يحفظه المالك في لوحته، وإلا متغيّر البيئة JOIN_CODE."""
+    try:
+        stored = (db.get_setting("join_code") or "").strip()
+    except Exception:
+        stored = ""
+    return stored or JOIN_CODE_ENV
+
+
+def join_code_source():
+    """يرجّع panel إذا الرمز محفوظ من اللوحة، وenv إذا جاي من إعدادات السيرفر."""
+    try:
+        if (db.get_setting("join_code") or "").strip():
+            return "panel"
+    except Exception:
+        pass
+    return "env" if JOIN_CODE_ENV else ""
+
+
+def signup_open():
+    """التسجيل مفتوح بس لمن عنده رمز دعوة. بلا رمز يبقى مقفول."""
+    return bool(join_code())
+
+
+def join_code_ok(sent):
+    want = join_code()
+    if not want:
+        return False
+    return secrets.compare_digest(want.lower(), (sent or "").strip().lower())
+
+
 def _join_page(error=None, form=None):
     return render_template("join.html", brand=BRAND, error=error, form=form or {},
                            max_tenants=MAX_TENANTS,
                            tenant_count=len(db.list_tenants()),
+                           signup_open=signup_open(),
                            support_phone=SUPPORT_PHONE)
 
 
@@ -1609,6 +1647,12 @@ def join_post():
         return _join_page(error="انتهت الصفحة، أعد تحميلها وحاول مرة ثانية."), 400
     form = {k: (request.form.get(k) or "").strip() for k in ("name", "email", "ref", "slug")}
     password = request.form.get("password") or ""
+    if not signup_open():
+        return _join_page(error="التسجيل مقفول حالياً. اطلب رمز الدعوة من صاحب الموقع."), 403
+    if not allow_attempt(ip, limit=JOIN_CODE_TRIES, window=3600, bucket="join_code"):
+        return _join_page(error="محاولات كثيرة على رمز الدعوة. جرّب بعد ساعة.", form=form), 429
+    if not join_code_ok(request.form.get("code")):
+        return _join_page(error="رمز الدعوة غلط. تأكد من الرمز اللي وصلك من صاحب الموقع.", form=form), 403
 
     def fail(msg):
         return _join_page(error=msg, form=form), 400
@@ -1644,7 +1688,47 @@ def join_post():
     session.pop("csrf", None)
     threading.Thread(target=index_site, args=(slug, False), daemon=True).start()
     _persist_soon()
-    return redirect(url_for("tenant_panel", slug=slug))
+    return redirect(url_for("tenant_welcome", slug=slug))
+
+
+@app.get("/<slug>/welcome")
+def tenant_welcome(slug):
+    """صفحة التأكيد بعد التسجيل: رابطه وباركوده جاهزين للنسخ والتحميل."""
+    ev = tenant_by_slug(slug)
+    if not ev:
+        abort(404)
+    if not _panel_ok(ev):
+        return redirect(url_for("tenant_panel", slug=slug))
+    return render_template("joined.html", event=ev, brand=BRAND,
+                           url=tenant_public_url(ev["id"]),
+                           qr_png_url=url_for("tenant_qr_png", slug=ev["id"]),
+                           support_phone=SUPPORT_PHONE)
+
+
+@app.post("/<slug>/panel/password")
+def tenant_panel_password(slug):
+    """المصوّر يبدّل كلمة سر لوحته بنفسه."""
+    ev = tenant_by_slug(slug)
+    if not ev:
+        abort(404)
+    if not _panel_ok(ev):
+        abort(403)
+    if not csrf_ok():
+        abort(400)
+    if not allow_attempt(_client_ip(), limit=LOGIN_PER_IP, window=300, bucket="tenant_pass"):
+        return _render_panel(ev, error="محاولات كثيرة. انتظر دقيقة ثم أعد المحاولة."), 429
+    current = request.form.get("current") or ""
+    new = request.form.get("new") or ""
+    confirm = request.form.get("confirm") or ""
+    if ev.get("pass_hash") and not check_password_hash(ev["pass_hash"], current):
+        return _render_panel(ev, error="كلمة السر الحالية غلط."), 400
+    if len(new) < 8:
+        return _render_panel(ev, error="كلمة السر الجديدة لازم ٨ حروف على الأقل."), 400
+    if new != confirm:
+        return _render_panel(ev, error="كلمة السر الجديدة ما تتطابق مع اللي أعدت كتابته."), 400
+    db.set_tenant_password(ev["id"], generate_password_hash(new, method="pbkdf2:sha256"))
+    _persist_soon()
+    return _render_panel(ev, notice="انبدّلت كلمة السر. استخدمها من المرة الجاية.")
 
 
 # --------------------------------------------------------------------------- #
@@ -1671,7 +1755,31 @@ def admin_tenants():
     return render_template("tenants.html", brand=BRAND, tenants=_tenant_numbers(),
                            base=public_url().rstrip("/"), error=request.args.get("error"),
                            notice=request.args.get("notice"), max_tenants=MAX_TENANTS,
+                           join_code=join_code(), join_code_source=join_code_source(),
                            default_threshold=DEFAULT_THRESHOLD)
+
+
+@app.post("/admin/join-code")
+@admin_required
+def admin_join_code():
+    """رمز الدعوة اللي بيه ينفتح تسجيل المصورين. المالك يولّده أو يكتبه أو يقفله."""
+    if not csrf_ok():
+        abort(400)
+    action = (request.form.get("action") or "save").strip()
+    if action == "clear":
+        db.set_setting("join_code", "")
+        _persist_soon()
+        return redirect(url_for("admin_tenants", notice="تقفل التسجيل. ما يقدر أحد يسجّل بلا رمز."))
+    if action == "generate":
+        code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(8))
+    else:
+        code = re.sub(r"[^A-Za-z0-9_-]", "", (request.form.get("code") or "").strip())[:40]
+        if len(code) < 6:
+            return redirect(url_for("admin_tenants",
+                                    error="رمز الدعوة لازم ٦ حروف أو أرقام على الأقل."))
+    db.set_setting("join_code", code)
+    _persist_soon()
+    return redirect(url_for("admin_tenants", notice="انحفظ رمز الدعوة. أرسله للمصورين اللي تبيع لهم."))
 
 
 @app.post("/admin/tenants/new")

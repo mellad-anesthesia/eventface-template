@@ -27,7 +27,9 @@
     <p class="small">هذا رابطك إنت. زباينك يفتحونه أو يمسحون الباركود، ويشوفون صورهم هم بس. الرابط ما يتغيّر مهما بدّلت المجلد.</p>
     <p class="mono" style="font-size:14px;margin:8px 0"><a href="{{ url }}" target="_blank">{{ url }}</a></p>
     <div class="row">
+      <button class="btn btn-ghost btn-sm" type="button" data-copy="{{ url }}">انسخ الرابط</button>
       <a class="btn btn-primary btn-sm" href="{{ url_for('tenant_qr_page', slug=event.id) }}" target="_blank">رمز QR للطباعة</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('tenant_qr_png', slug=event.id) }}?download=1" download="eventface-{{ event.id }}.png">تحميل الباركود</a>
       <a class="btn btn-ghost btn-sm" href="{{ url }}" target="_blank">فتح صفحة الزباين</a>
     </div>
   </div>
@@ -67,6 +69,30 @@
   </div>
 
   <div class="card">
+    <h2>كلمة سر لوحتك</h2>
+    <p class="small">بهذي الكلمة تدخل لوحتك وتشوف أرقامك. بدّلها وقت ما تريد.</p>
+    <form method="post" action="{{ url_for('tenant_panel_password', slug=event.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      {% if event.pass_hash %}
+      <div class="field">
+        <label for="cur-pass">كلمة السر الحالية</label>
+        <input id="cur-pass" type="password" name="current" autocomplete="current-password" required>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label for="new-pass">كلمة السر الجديدة</label>
+        <input id="new-pass" type="password" name="new" minlength="8" autocomplete="new-password" required>
+        <span class="small">٨ حروف على الأقل.</span>
+      </div>
+      <div class="field">
+        <label for="new-pass2">أعد كتابة الجديدة</label>
+        <input id="new-pass2" type="password" name="confirm" minlength="8" autocomplete="new-password" required>
+      </div>
+      <button class="btn btn-primary" type="submit">بدّل كلمة السر</button>
+    </form>
+  </div>
+
+  <div class="card">
     <h2>الفهرسة</h2>
     <p class="small">{{ photo_count }} صورة · {{ face_count }} وجه في الفهرس</p>
     <div class="row" style="margin-top:10px">
@@ -99,6 +125,7 @@
 
 </div>
 <footer class="site-footer"><span>{{ event.name }}</span></footer>
+<script src="{{ url_for('static', filename='copy.js') }}"></script>
 <script src="{{ url_for('static', filename='panel.js') }}"></script>
 </body>
 </html>
